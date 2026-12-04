@@ -23,8 +23,15 @@ if [ ! -f "/etc/ssh/moduli" ];
 		cp /ssh_orig/moduli /etc/ssh
 fi
 
+# generate fresh mldsa44-ed25519 key if needed
+if [ ! -f "/etc/ssh/ssh_host_mldsa44_ed25519_key" ];
+	then
+		ssh-keygen -f /etc/ssh/ssh_host_mldsa44_ed25519_key -N '' -t mldsa44-ed25519
+fi
+
 # generate fresh rsa key if needed
-if [ ! -f "/etc/ssh/ssh_host_rsa_key" ];
+if [ ! -f "/etc/ssh/ssh_host_rsa_key" ] \
+&& [ ! -f "/etc/ssh/ssh_host_mldsa44_ed25519_key" ];
 	then
 		ssh-keygen -f /etc/ssh/ssh_host_rsa_key -N '' -t rsa
 fi
