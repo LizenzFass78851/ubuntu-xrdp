@@ -1,4 +1,4 @@
-ARG XRDP_VERSION=v0.10.6.1
+ARG XRDP_VERSION=v0.10.7
 ARG DEBIAN_FRONTEND=noninteractive
 ARG KALI_MIRROR=http://http.kali.org/kali
 
@@ -35,7 +35,7 @@ RUN dpkg-buildpackage -rfakeroot -uc -b
 WORKDIR /tmp
 ADD https://github.com/neutrinolabs/xrdp.git#${XRDP_VERSION} xrdp
 WORKDIR /tmp/xrdp
-RUN ./bootstrap && ./configure
+RUN ./bootstrap && ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --enable-utmp
 RUN make && make install
 WORKDIR /tmp
 RUN apt-get -yy install libpulse-dev
@@ -86,16 +86,35 @@ RUN sed -i -E "s#https?://http\\.kali\\.org/kali#${KALI_MIRROR}#g" /etc/apt/sour
   sed -i -E "s#${KALI_MIRROR}#http://http.kali.org/kali#g" /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
 COPY --from=builder /tmp/so/module-xrdp-source.so /var/lib/xrdp-pulseaudio-installer
 COPY --from=builder /tmp/so/module-xrdp-sink.so /var/lib/xrdp-pulseaudio-installer
+COPY --from=builder /usr/bin/xrdp-keygen /usr/bin/xrdp-keygen
+COPY --from=builder /usr/sbin/xrdp /usr/sbin/xrdp
+COPY --from=builder /usr/sbin/xrdp-sesman /usr/sbin/xrdp-sesman
+COPY --from=builder /usr/sbin/xrdp-chansrv /usr/sbin/xrdp-chansrv
+COPY --from=builder /usr/bin/xrdp-sesrun /usr/bin/xrdp-sesrun
+COPY --from=builder /etc/xrdp/ /etc/xrdp/
+COPY --from=builder /usr/lib/xrdp/ /usr/lib/xrdp/
+COPY --from=builder /usr/libexec/xrdp/ /usr/libexec/xrdp/
+COPY --from=builder /usr/share/xrdp/ /usr/share/xrdp/
 ADD bin /usr/bin
 ADD etc /etc
 ADD autostart /etc/xdg/autostart
 
 # Configure
 RUN if [ ! -d "/var/run/dbus" ]; then mkdir /var/run/dbus; fi
-RUN cp /etc/X11/xrdp/xorg.conf /etc/X11 && \
-  sed -i "s/console/anybody/g" /etc/X11/Xwrapper.config && \
-  sed -i "s/xrdp\/xorg/xorg/g" /etc/xrdp/sesman.ini && \
-  locale-gen en_US.UTF-8 && \
+RUN set -e; \
+  cp /etc/X11/xrdp/xorg.conf /etc/X11; \
+  sed -i "s/console/anybody/g" /etc/X11/Xwrapper.config; \
+  sed -i "s/xrdp\/xorg/xorg/g" /etc/xrdp/sesman.ini; \
+  getent group xrdp >/dev/null || groupadd --system xrdp; \
+  getent passwd xrdp >/dev/null || useradd --system --gid xrdp --home-dir /run/xrdp --shell /usr/sbin/nologin xrdp; \
+  crudini --set /etc/xrdp/xrdp.ini Globals runtime_user xrdp; \
+  crudini --set /etc/xrdp/xrdp.ini Globals runtime_group xrdp; \
+  crudini --set /etc/xrdp/xrdp.ini Globals allow_channels true; \
+  crudini --set /etc/xrdp/xrdp.ini Globals allow_multimon true; \
+  crudini --set /etc/xrdp/sesman.ini Security SessionSockdirGroup xrdp; \
+  crudini --set /etc/xrdp/sesman.ini Security RestrictInboundClipboard none; \
+  crudini --set /etc/xrdp/sesman.ini Security RestrictOutboundClipboard none; \
+  locale-gen en_US.UTF-8; \
   echo "#!/bin/sh" > /usr/bin/start-pulseaudio-x11  && \
   echo "pulseaudio -D --enable-memfd=True" >> /usr/bin/start-pulseaudio-x11  && \
   echo "xfce4-session" >> /etc/skel/.Xclients && \

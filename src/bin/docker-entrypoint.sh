@@ -74,6 +74,12 @@ if [ ! -f "/etc/xrdp/cert.pem" ];
 
 fi
 
+# xrdp v0.10.7 runs as the unprivileged runtime user and must be able to
+# read the generated RSA and TLS private key material.
+chown root:xrdp /etc/xrdp/rsakeys.ini /etc/xrdp/cert.pem /etc/xrdp/key.pem 2>/dev/null || true
+chmod 0640 /etc/xrdp/rsakeys.ini /etc/xrdp/key.pem 2>/dev/null || true
+chmod 0644 /etc/xrdp/cert.pem 2>/dev/null || true
+
 # generate machine-id
 uuidgen > /etc/machine-id
 

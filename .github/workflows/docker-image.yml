@@ -258,11 +258,24 @@ jobs:
           if docker exec "$CONTAINER_NAME" supervisorctl -c /etc/supervisor/supervisord.conf status xrdp 2>/dev/null | grep -qE '^xrdp[[:space:]]+RUNNING' \
             && docker exec "$CONTAINER_NAME" supervisorctl -c /etc/supervisor/supervisord.conf status sshd 2>/dev/null | grep -qE '^sshd[[:space:]]+RUNNING'; then
               echo "xrdp and sshd are running"
-              exit 0
           else
             echo "xrdp or sshd is not running"
             exit 1
           fi
+
+          docker exec "$CONTAINER_NAME" sh -lc '
+            /usr/sbin/xrdp --version 2>&1 | grep -q "xrdp 0.10.7" &&
+            test "$(getent passwd xrdp | cut -d: -f1)" = "xrdp" &&
+            test "$(crudini --get /etc/xrdp/xrdp.ini Globals runtime_user)" = "xrdp" &&
+            test "$(crudini --get /etc/xrdp/xrdp.ini Globals runtime_group)" = "xrdp" &&
+            test "$(crudini --get /etc/xrdp/sesman.ini Security SessionSockdirGroup)" = "xrdp" &&
+            test "$(crudini --get /etc/xrdp/xrdp.ini Globals allow_channels)" = "true" &&
+            test "$(crudini --get /etc/xrdp/sesman.ini Security RestrictInboundClipboard)" = "none" &&
+            test "$(crudini --get /etc/xrdp/sesman.ini Security RestrictOutboundClipboard)" = "none" &&
+            test -x /var/lib/xrdp-pulseaudio-installer/module-xrdp-sink.so &&
+            test -x /var/lib/xrdp-pulseaudio-installer/module-xrdp-source.so &&
+            test -x /usr/sbin/xrdp-chansrv
+          '
       - name: Test - show logs
         if: always()
         run: |
