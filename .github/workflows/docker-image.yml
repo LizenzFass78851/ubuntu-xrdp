@@ -52,18 +52,14 @@ jobs:
           "
 
           tag11="
-          20.04;false
-          22.04;false
-          24.04;false
-          26.04;true
+          26.10;false
+          27.04;false
           "
 
           tag21="
-          kali-light;false
           "
 
           tag22="
-          kali-default;false
           "
 
           # Arch JSON
