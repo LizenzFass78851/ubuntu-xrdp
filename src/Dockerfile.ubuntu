@@ -18,10 +18,6 @@ http://mirrors.dotsrc.org/ubuntu-ports	priority:3
 EOF
 RUN (sed -E -i 's#http://[^[:space:]]*ubuntu\.com/ubuntu-ports#mirror+file:///etc/apt/mirrors/ubuntu-ports.list#g' /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources || true) \
 &&  (sed -E -i 's#http://[^[:space:]]*ubuntu\.com/ubuntu#mirror+file:///etc/apt/mirrors/ubuntu.list#g'             /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources || true)
-RUN if ls --version | grep -q uutils; then \
-    apt-get update > /dev/null && apt-get remove -y --allow-remove-essential coreutils-from-uutils; \ 
-    rm -rf /var/cache/apt /var/lib/apt/lists; else \
-    echo "uutils coreutils not found, skipping removal."; fi
 RUN for a in snapd; do \
       printf 'Package: %s\nPin: release o=*\nPin-Priority: -1\n' "$a" \
         > "/etc/apt/preferences.d/no_${a}.pref"; \
