@@ -1,4 +1,4 @@
-ARG XRDP_VERSION=v0.10.7
+ARG XRDP_VERSION=v0.10.8
 ARG DEBIAN_FRONTEND=noninteractive
 ARG KALI_MIRROR=http://http.kali.org/kali
 
