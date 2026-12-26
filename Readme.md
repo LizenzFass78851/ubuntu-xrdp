@@ -28,7 +28,7 @@ no separate ARM64 tag or configuration is needed.
 
 - Matrix Build State
 
-[![Build and Publish Docker Image](https://github.com/LizenzFass78851/ubuntu-xrdp/actions/workflows/docker-image-matrix.yml/badge.svg)](https://github.com/LizenzFass78851/ubuntu-xrdp/actions/workflows/docker-image-matrix.yml)
+[![Build and Publish Docker Image](https://github.com/LizenzFass78851/ubuntu-xrdp/actions/workflows/docker-image.yml/badge.svg)](https://github.com/LizenzFass78851/ubuntu-xrdp/actions/workflows/docker-image.yml)
 
 ## Usage
 
