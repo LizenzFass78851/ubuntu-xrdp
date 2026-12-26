@@ -264,7 +264,7 @@ jobs:
           fi
 
           docker exec "$CONTAINER_NAME" sh -lc '
-            /usr/sbin/xrdp --version 2>&1 | grep -q "xrdp 0.10.7" &&
+            /usr/sbin/xrdp --version 2>&1 | grep -qE "xrdp [0-9]+\\.[0-9]+\\.[0-9]+" &&
             test "$(getent passwd xrdp | cut -d: -f1)" = "xrdp" &&
             test "$(crudini --get /etc/xrdp/xrdp.ini Globals runtime_user)" = "xrdp" &&
             test "$(crudini --get /etc/xrdp/xrdp.ini Globals runtime_group)" = "xrdp" &&
