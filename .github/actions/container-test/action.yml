@@ -1,0 +1,85 @@
+name: Test container
+description: Run and verify a built container
+
+inputs:
+  image:
+    description: Image to test
+    required: true
+  platform:
+    description: Target platforms
+    required: true
+  container-name:
+    description: Container name
+    required: true
+  pull-request:
+    description: Whether this is a pull request build
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Start container
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        PLATFORM: ${{ inputs.platform }}
+        CONTAINER_NAME: ${{ inputs.container-name }}
+      run: |
+        sudo docker run -t -d --shm-size 1g \
+          --name "$CONTAINER_NAME" --platform "${PLATFORM%%,*}" "$IMAGE"
+
+    - name: Test container
+      shell: bash
+      env:
+        CONTAINER_NAME: ${{ inputs.container-name }}
+      run: |
+        WAITING_SECOND=20
+        echo "waiting ${WAITING_SECOND} seconds to check if the container was not exiting"
+        sleep "$WAITING_SECOND"
+
+        if [ "$(docker inspect -f '{{.State.Status}}' "$CONTAINER_NAME")" = "exited" ]; then
+          echo "Container exited unexpectedly"
+          exit 1
+        else
+          echo "Container is running as expected"
+        fi
+
+        if docker exec "$CONTAINER_NAME" supervisorctl -c /etc/supervisor/supervisord.conf status xrdp 2>/dev/null | grep -qE '^xrdp[[:space:]]+RUNNING' \
+          && docker exec "$CONTAINER_NAME" supervisorctl -c /etc/supervisor/supervisord.conf status sshd 2>/dev/null | grep -qE '^sshd[[:space:]]+RUNNING'; then
+          echo "xrdp and sshd are running"
+        else
+          echo "xrdp or sshd is not running"
+          exit 1
+        fi
+
+        docker exec "$CONTAINER_NAME" sh -lc '
+          /usr/sbin/xrdp --version 2>&1 | grep -qE "xrdp [0-9]+\\.[0-9]+\\.[0-9]+" &&
+          test "$(getent passwd xrdp | cut -d: -f1)" = "xrdp" &&
+          test "$(crudini --get /etc/xrdp/xrdp.ini Globals runtime_user)" = "xrdp" &&
+          test "$(crudini --get /etc/xrdp/xrdp.ini Globals runtime_group)" = "xrdp" &&
+          test "$(crudini --get /etc/xrdp/sesman.ini Security SessionSockdirGroup)" = "xrdp" &&
+          test "$(crudini --get /etc/xrdp/xrdp.ini Globals allow_channels)" = "true" &&
+          test "$(crudini --get /etc/xrdp/sesman.ini Security RestrictInboundClipboard)" = "none" &&
+          test "$(crudini --get /etc/xrdp/sesman.ini Security RestrictOutboundClipboard)" = "none" &&
+          test -x /var/lib/xrdp-pulseaudio-installer/module-xrdp-sink.so &&
+          test -x /var/lib/xrdp-pulseaudio-installer/module-xrdp-source.so &&
+          test -x /usr/sbin/xrdp-chansrv
+        '
+
+    - name: Show logs
+      if: always()
+      shell: bash
+      env:
+        CONTAINER_NAME: ${{ inputs.container-name }}
+      run: sudo docker logs "$CONTAINER_NAME" || true
+
+    - name: Stop and remove container
+      if: always()
+      shell: bash
+      env:
+        CONTAINER_NAME: ${{ inputs.container-name }}
+      run: |
+        sudo docker stop -t 10 "$CONTAINER_NAME" \
+          || sudo docker stop -s SIGKILL -t 10 "$CONTAINER_NAME" \
+          || true
+        sudo docker rm -f "$CONTAINER_NAME" || true
